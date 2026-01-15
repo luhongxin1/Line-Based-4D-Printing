@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Line-based 4D-Printed Thermoplastics Enabled by Layerwise Crystallinity Control: Concept, Mechanics, and Inverse Design--Beam Designer</title>
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    <style>
+        :root {
+            --sidebar-bg: #f8f9fa;
+            --sidebar-border: #e9ecef;
+            --header-bg: #ffffff;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --text-dark: #1e293b;
+            --text-light: #64748b;
+            --accent-bg: #eff6ff;
+            --danger: #ef4444;
+            --grid-color: rgba(0, 0, 0, 0.05);
+        }
+
+        * { box-sizing: border-box; outline: none; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0; padding: 0; background-color: #fff; color: var(--text-dark);
+            height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+        }
+
+        /* ========== 1. Header ========== */
+        header {
+            background: var(--header-bg); border-bottom: 1px solid var(--sidebar-border);
+            padding: 0 20px; height: 60px; display: flex; align-items: center;
+            justify-content: space-between; flex-shrink: 0; box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+            z-index: 10; gap: 20px;
+        }
+
+        h1 {
+            font-size: 18px; font-weight: 700; color: var(--text-dark); margin: 0;
+            display: flex; align-items: center; gap: 10px; min-width: 200px;
+        }
+        h1 span {
+            background: var(--primary); color: white; padding: 2px 8px;
+            border-radius: 4px; font-size: 12px; font-weight: 500; text-transform: uppercase;
+        }
+
+        /* Middle: Quick String I/O */
+        .io-container {
+            display: flex; align-items: center; gap: 8px; flex: 1; justify-content: center;
+        }
+        .io-input {
+            width: 250px; font-family: monospace; font-size: 11px; height: 32px;
+            padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 4px;
+            background: #f8fafc; color: #334155;
+        }
+        .io-input:focus { border-color: var(--primary); background: #fff; }
+
+        /* Right: Project Controls */
+        .project-controls {
+            display: flex; align-items: center; gap: 10px;
+        }
+
+        /* Button Styles */
+        button {
+            padding: 6px 12px; border-radius: 4px; border: 1px solid transparent;
+            font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; white-space: nowrap;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+
+        .btn-secondary {
+            background: white; border: 1px solid #cbd5e1; color: var(--text-dark);
+            display: flex; align-items: center; gap: 6px; height: 32px;
+        }
+        .btn-secondary:hover { background: #f1f5f9; border-color: #94a3b8; }
+        .btn-secondary svg { width: 14px; height: 14px; fill: currentColor; }
+        
+        .btn-icon-only { padding: 0 8px; height: 32px; }
+
+        .btn-danger { color: #dc2626; border: 1px solid #fca5a5; background: #fef2f2; height: 32px; }
+        .btn-danger:hover { background: #fee2e2; }
+
+        /* General Inputs */
+        select, input[type="number"], input[type="text"].standard-input {
+            padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 4px;
+            font-size: 13px; background: white; transition: 0.2s;
+        }
+
+        /* ========== Workspace ========== */
+        #workspace { display: flex; flex: 1; overflow: hidden; position: relative; }
+        
+        /* Toolbar */
+        .toolbar {
+            display: flex; gap: 15px; align-items: center; background: var(--sidebar-bg);
+            padding: 10px 20px; border-bottom: 1px solid var(--sidebar-border);
+            flex-shrink: 0; flex-wrap: nowrap; overflow-x: auto;
+        }
+        .tool-group {
+            display: flex; align-items: center; gap: 8px; padding-right: 15px; border-right: 1px solid #ddd;
+        }
+        .tool-group:last-child { border-right: none; }
+        .tool-group label { font-size: 12px; font-weight: 600; color: var(--text-light); white-space: nowrap; }
+
+        /* Left Panel */
+        #left-panel {
+            width: 420px; min-width: 350px; max-width: 500px; background: #fff;
+            border-right: 1px solid var(--sidebar-border); display: flex; flex-direction: column; z-index: 5;
+        }
+        .panel-header {
+            padding: 10px 15px; background: #f8fafc; border-bottom: 1px solid var(--sidebar-border);
+            font-size: 13px; font-weight: 600; color: var(--text-light);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .table-scroll-area { flex: 1; overflow-y: auto; position: relative; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th {
+            position: sticky; top: 0; background: #f1f5f9; color: var(--text-dark);
+            font-weight: 600; padding: 8px 10px; text-align: left;
+            border-bottom: 2px solid #e2e8f0; z-index: 2; white-space: nowrap;
+        }
+        td { padding: 8px 10px; border-bottom: 1px solid #f1f5f9; color: var(--text-dark); vertical-align: middle; }
+        
+        /* --- DRAG AND DROP STYLES START --- */
+        .draggable-row {
+            cursor: grab;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        .draggable-row:active {
+            cursor: grabbing;
+        }
+        .draggable-row.dragging {
+            opacity: 0.5;
+            background: #e2e8f0;
+        }
+        .draggable-row.drag-over {
+            border-top: 2px solid var(--primary);
+            background: var(--accent-bg);
+        }
+        .drag-handle {
+            color: #94a3b8; cursor: grab; margin-right: 4px; font-size: 14px;
+        }
+        .drag-handle:hover { color: var(--text-dark); }
+        /* --- DRAG AND DROP STYLES END --- */
+
+        .badge-index {
+            background: #e2e8f0; color: #475569; width: 20px; height: 20px;
+            border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+            font-size: 10px; font-weight: 700;
+        }
+        input[type="range"] { width: 80px; height: 4px; vertical-align: middle; }
+        .val-display { display: inline-block; width: 35px; text-align: right; font-family: monospace; color: var(--primary); }
+        .delete-btn { color: #94a3b8; background: none; border: none; cursor: pointer; padding: 4px; }
+        .delete-btn:hover { color: var(--danger); background: #fee2e2; border-radius: 4px; }
+
+        /* Right Panel */
+        #right-panel {
+            flex: 1; background-color: #ffffff;
+            background-image: linear-gradient(var(--grid-color) 1px, transparent 1px), linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+            background-size: 20px 20px; position: relative; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; overflow: hidden;
+        }
+        #canvas-wrapper { position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.1); border: 1px solid #e2e8f0; background: white; border-radius: 8px; }
+        canvas { display: block; border-radius: 8px; }
+        
+        .canvas-overlay {
+            position: absolute; bottom: 20px; right: 20px; background: rgba(255, 255, 255, 0.9);
+            padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 11px;
+            color: var(--text-light); box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            display: flex; align-items: center; gap: 15px;
+        }
+        
+        /* Toggle Switch for Overlay */
+        .toggle-switch { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+        .toggle-switch input { margin: 0; cursor: pointer; }
+
+        /* Toast */
+        #toast {
+            position: fixed; top: 70px; right: 20px; background: #1e293b; color: white;
+            padding: 10px 20px; border-radius: 4px; font-size: 13px; z-index: 100;
+            opacity: 0; transition: opacity 0.3s; pointer-events: none;
+        }
+        #toast.show { opacity: 1; }
+
+        /* ========== MODAL STYLES ========== */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); z-index: 1000;
+            display: none; justify-content: center; align-items: center;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-content {
+            background: white; width: 900px; max-width: 95%; height: 90vh;
+            border-radius: 8px; display: flex; flex-direction: column;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+        }
+        .modal-header {
+            padding: 15px 20px; border-bottom: 1px solid #e2e8f0;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .modal-header h2 { margin: 0; font-size: 16px; font-weight: 700; color: var(--text-dark); }
+        .modal-body {
+            flex: 1; overflow: hidden; display: flex; gap: 20px; padding: 20px; background: #f8fafc;
+        }
+        .modal-left { flex: 1; display: flex; flex-direction: column; gap: 10px; max-width: 350px; }
+        .modal-right { flex: 2; display: flex; flex-direction: column; border: 1px solid #e2e8f0; background: white; border-radius: 6px; padding: 10px; }
+        .log-box {
+            flex: 1; background: #1e293b; color: #10b981; font-family: monospace; font-size: 11px;
+            padding: 10px; border-radius: 4px; overflow-y: auto; white-space: pre-wrap; line-height: 1.4;
+        }
+        .modal-footer {
+            padding: 15px 20px; border-top: 1px solid #e2e8f0; background: white;
+            display: flex; justify-content: flex-end; gap: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>4D-Line <span>Architect</span></h1>
+    
+    <div class="io-container">
+        <button class="btn-primary" onclick="openReverseModal()" style="background: #8b5cf6;">
+            <svg viewBox="0 0 24 24" style="width:14px; height:14px; fill:white; vertical-align:middle; margin-right:4px;"><path d="M4 15h2v3h12v-3h2v3c0 1.1-.9 2-2 2H6c-1.1 0-2-.9-2-2m4.01-9.13L7.17 6.71c-.39.39-.39 1.02 0 1.41.39.39 1.02.39 1.41 0l3.42-3.42v10.3c0 .55.45 1 1 1s1-.45 1-1V4.7l3.41 3.41c.39.39 1.02.39 1.41 0 .39-.39.39-1.02 0-1.41l-5.12-5.13c-.39-.39-1.02-.39-1.41 0"/></svg>
+            Reverse Design
+        </button>
+        <div style="width: 1px; height: 24px; background: #cbd5e1; margin: 0 10px;"></div>
+        
+        <input type="text" id="code-input" class="io-input" placeholder="Paste code (e.g. [10,16.5;11,8.0])">
+        <button class="btn-secondary" onclick="importFromCode()">
+            <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+            Import
+        </button>
+        <button class="btn-secondary btn-icon-only" onclick="exportToCode()" title="Copy Code to Clipboard">
+            <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+        </button>
+    </div>
+
+    <div class="project-controls">
+        <input type="text" id="project-name" class="standard-input" value="My Project" placeholder="Name" style="width: 100px; text-align: right;">
+        
+        <input type="file" id="file-input" accept=".json" style="display: none;" onchange="handleFileLoad(this)">
+        <button class="btn-secondary btn-icon-only" onclick="document.getElementById('file-input').click()" title="Open .json file">
+            <svg viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/></svg>
+        </button>
+        <button class="btn-secondary btn-icon-only" onclick="saveProjectFile()" title="Save as .json">
+            <svg viewBox="0 0 24 24"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg>
+        </button>
+        <button class="btn-danger" onclick="clearProject()" title="New Project">New</button>
+    </div>
+</header>
+
+<div class="toolbar">
+    <div class="tool-group">
+        <label>Add Segment</label>
+        <select id="label" style="width: 120px;">
+            <option value="1">1 (1-1)</option>
+            <option value="2">2 (1-2)</option>
+            <option value="3">3 (1-3)</option>
+            <option value="4">4 (1-4)</option>
+            <option value="5">5 (1-5)</option>
+            <option value="6">6 (1-6)</option>
+            <option value="7">7 (200-1)</option>
+            <option value="8">8 (200-2)</option>
+            <option value="9">9 (200-3)</option>
+            <option value="10">10 (200-4)</option>
+            <option value="11">11 (200-5)</option>
+            <option value="12">12 (200-6)</option>
+        </select>
+        <div style="display: flex; align-items: center; gap: 5px;">
+            <input type="number" id="length" min="5" max="20" step="0.1" value="15" class="standard-input" style="width: 60px;">
+            <span style="font-size:12px; color:#888;">mm</span>
+        </div>
+        <button class="btn-primary" onclick="addSegment()">+ Add</button>
+    </div>
+
+    <div class="tool-group">
+        <label>Global Rotation</label>
+        <input type="range" id="global-rotation" min="0" max="180" step="1" value="0" oninput="setRotation(this.value)" style="width: 100px;">
+        <span id="rotation-value" style="font-family:monospace; width: 30px;">0°</span>
+    </div>
+
+    <div class="tool-group" style="border:none">
+        <button class="btn-primary" style="background:#10b981;" onclick="computeAndDraw()">
+            Compute & Visualize
+        </button>
+    </div>
+</div>
+
+<div id="workspace">
+    <div id="left-panel">
+        <div class="panel-header">
+            <span>Segment Properties</span>
+            <span id="segment-count" style="background:#e2e8f0; padding:2px 6px; border-radius:10px; font-size:11px;">0 items</span>
+        </div>
+        <div class="table-scroll-area">
+            <table id="segment-table">
+                <thead>
+                    <tr>
+                        <th style="width: 50px;">#</th>
+                        <th>Label</th>
+                        <th>Length (mm)</th>
+                        <th>Curvature</th>
+                        <th>Shrinkage</th>
+                        <th style="width: 30px;"></th>
+                    </tr>
+                </thead>
+                <tbody id="segments-body"></tbody>
+            </table>
+            <div id="empty-state" style="padding: 40px; text-align: center; color: #94a3b8; display: none;">
+                No segments.<br>Add one, paste code, or load file.
+            </div>
+        </div>
+    </div>
+
+    <div id="right-panel">
+        <div id="canvas-wrapper">
+            <canvas id="beam-canvas" width="800" height="500"></canvas>
+        </div>
+        <div class="canvas-overlay">
+            <span><strong>Mode:</strong> Axis Equal</span>
+            <div style="width:1px; height:12px; background:#cbd5e1;"></div>
+            <label class="toggle-switch">
+                <input type="checkbox" id="toggle-labels" checked onchange="toggleLabels(this.checked)">
+                Show Labels
+            </label>
+        </div>
+    </div>
+</div>
+
+<div id="reverse-modal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Reverse Design (Linear Model Target Optimization)</h2>
+            <button class="btn-secondary btn-icon-only" onclick="closeReverseModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-left">
+                <label for="target-input" style="font-weight:bold; font-size:12px;">Target Curve Parameters:</label>
+                <div style="font-size:11px; color:#64748b;">Format: [Length, Curvature; ...] (e.g. MATLAB style)</div>
+                <textarea id="target-input" style="height: 100px; padding:10px; font-family:monospace; border:1px solid #cbd5e1; border-radius:4px; font-size:12px;">[13.8, 0; 13.8, -0.2; 13.8, 0; 13.8, 0.2; 13.8, 0]</textarea>
+                
+                <button id="btn-calc-reverse" class="btn-primary" onclick="runReverseDesign()" style="margin-top:10px;">
+                    Start Calculation
+                </button>
+                
+                <div style="flex:1; display:flex; flex-direction:column; margin-top:10px;">
+                    <label style="font-weight:bold; font-size:12px;">Calculation Log:</label>
+                    <div id="reverse-log" class="log-box">Ready to start...</div>
+                </div>
+            </div>
+            <div class="modal-right">
+                 <div id="plot-preview" style="width:100%; height:100%;"></div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <div style="margin-right:auto; font-size:12px; color:#64748b; display:flex; align-items:center;">
+                <span id="reverse-result-summary">No result yet.</span>
+            </div>
+            <button class="btn-secondary" onclick="closeReverseModal()">Cancel</button>
+            <button id="btn-apply-reverse" class="btn-primary" onclick="applyReverseResult()" disabled>Apply to Project</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast">Message</div>
+
+<script>
+    /* ========== CORE MATH LOGIC (Forward Prediction) ========== */
+    const segmentLibrary = {
+        1: [0, 0, 1], 2: [0, 0, 2], 3: [0, 0, 3], 4: [0, 0, 4], 
+        5: [0, 0, 5], 6: [0, 0, 6], 7: [0, 0, 7], 8: [0, 0, 8], 
+        9: [0, 0, 9], 10: [0, 0, 10], 11: [0, 0, 11], 12: [0, 0, 12]
+    };
+
+    let segments = [];
+    let globalRotationDeg = 0;
+    let showLabels = true; 
+
+    function createBeamSegmentFromLibrary(lengthVal, label, numPoints = 150) {
+        if (!(label in segmentLibrary)) throw new Error(`Label "${label}" not in library`);
+        const info = segmentLibrary[label];
+        const typeFlag = info[2];
+        let shrinkageRate, curvature;
+        
+        // Coefficients updated to LINEAR fitting (y = mx + c) based on user input
+        switch (typeFlag) {
+            case 1: 
+                shrinkageRate = -0.0030936 * lengthVal - 0.0823; 
+                curvature = -0.0044889 * lengthVal - 0.0747; 
+                break;
+            case 2: 
+                shrinkageRate = -0.0020157 * lengthVal - 0.08473; 
+                curvature = -0.0083337 * lengthVal - 0.11310; 
+                break;
+            case 3: 
+                shrinkageRate = -0.0038944 * lengthVal - 0.02691; 
+                curvature = -0.0069781 * lengthVal - 0.15163; 
+                break;
+            case 4: 
+                shrinkageRate = -0.0018201 * lengthVal - 0.05643; 
+                curvature = -0.0043347 * lengthVal - 0.11867; 
+                break;
+            case 5: 
+                shrinkageRate = -0.0021369 * lengthVal - 0.02945; 
+                curvature = -0.0032184 * lengthVal - 0.04972; 
+                break;
+            case 6: 
+                shrinkageRate = -0.00048409 * lengthVal - 0.07005; 
+                curvature = -0.00090581 * lengthVal - 0.00565; 
+                break;
+            case 7: 
+                shrinkageRate = -0.0022197 * lengthVal - 0.04798; 
+                curvature = 0.0022709 * lengthVal + 0.11876; 
+                break;
+            case 8: 
+                shrinkageRate = -0.00033217 * lengthVal - 0.08255; 
+                curvature = 0.0086341 * lengthVal + 0.16389; 
+                break;
+            case 9: 
+                shrinkageRate = -0.0044064 * lengthVal - 0.03804; 
+                curvature = 0.0095607 * lengthVal + 0.09839; 
+                break;
+            case 10: 
+                shrinkageRate = -0.0016985 * lengthVal - 0.10440; 
+                curvature = 0.010134 * lengthVal + 0.05190; 
+                break;
+            case 11: 
+                shrinkageRate = -0.0044173 * lengthVal - 0.06474; 
+                curvature = 0.005344 * lengthVal + 0.01199; 
+                break;
+            case 12: 
+                shrinkageRate = -0.00037239 * lengthVal - 0.15265; 
+                curvature = 0.0029583 * lengthVal - 0.10199; 
+                break;
+            default: throw new Error(`Unknown type flag: ${typeFlag}`);
+        }
+        return createBeamSegment(lengthVal, shrinkageRate, curvature, numPoints);
+    }
+
+    function createBeamSegment(lengthVal, shrinkageRate, curvature, numPoints = 150) {
+        const shrunkLength = lengthVal * (1 + shrinkageRate);
+        const shrinkAmount = lengthVal - shrunkLength;
+        let x = [], y = [];
+        if (Math.abs(curvature) < 1e-9) {
+            for (let i = 0; i < numPoints; i++) {
+                x.push((shrunkLength / (numPoints - 1)) * i); y.push(0);
+            }
+        } else {
+            const radius = 1 / Math.abs(curvature);
+            const angle = shrunkLength / radius;
+            const thetaStep = angle / (numPoints - 1);
+            for (let i = 0; i < numPoints; i++) {
+                const theta = thetaStep * i;
+                x.push(radius * Math.sin(theta));
+                y.push(curvature > 0 ? radius * (1 - Math.cos(theta)) : -radius * (1 - Math.cos(theta)));
+            }
+        }
+        return { originalLength: lengthVal, shrinkageRate, curvature, shrinkAmount, shrunkLength, x, y };
+    }
+
+    function assembleBeam(segments) {
+        let assembledX = [], assembledY = [];
+        let currentX = 0, currentY = 0, currentAngle = 0;
+        segments.forEach((seg) => {
+            let segX = seg.x, segY = seg.y;
+            let transformedX = [], transformedY = [];
+            if (assembledX.length > 0) {
+                for (let i = 0; i < segX.length; i++) {
+                    const rx = segX[i] * Math.cos(currentAngle) - segY[i] * Math.sin(currentAngle);
+                    const ry = segX[i] * Math.sin(currentAngle) + segY[i] * Math.cos(currentAngle);
+                    transformedX.push(rx + currentX); transformedY.push(ry + currentY);
+                }
+            } else { transformedX = segX.slice(); transformedY = segY.slice(); }
+            assembledX = assembledX.concat(transformedX); assembledY = assembledY.concat(transformedY);
+            currentX = transformedX[transformedX.length - 1];
+            currentY = transformedY[transformedY.length - 1];
+            if (segX.length >= 2) {
+                const dx = segX[segX.length - 1] - segX[segX.length - 2];
+                const dy = segY[segY.length - 1] - segY[segY.length - 2];
+                currentAngle += Math.atan2(dy, dx);
+            }
+        });
+        return { assembledX, assembledY };
+    }
+
+    /* ========== APP STATE & UI LOGIC ========== */
+
+    window.onload = function() {
+        loadFromLocalStorage();
+    };
+
+    function addSegment() {
+        const label = parseInt(document.getElementById('label').value);
+        const length = parseFloat(document.getElementById('length').value);
+        if (isNaN(length) || length <= 0) { alert('Please enter a valid length.'); return; }
+        
+        const seg = createBeamSegmentFromLibrary(length, label);
+        segments.push({ label, ...seg });
+        
+        updateTable();
+        computeAndDraw();
+        saveToLocalStorage();
+        const scrollArea = document.querySelector('.table-scroll-area');
+        setTimeout(() => scrollArea.scrollTop = scrollArea.scrollHeight, 50);
+    }
+
+    /* --- DRAG & DROP VARIABLES --- */
+    let dragSrcIndex = null;
+
+    /* --- UPDATE TABLE FUNCTION (Modified for Drag and Drop) --- */
+    function updateTable() {
+        const tbody = document.getElementById('segments-body');
+        const emptyState = document.getElementById('empty-state');
+        const countBadge = document.getElementById('segment-count');
+        tbody.innerHTML = '';
+        countBadge.textContent = `${segments.length} items`;
+        if (segments.length === 0) emptyState.style.display = 'block';
+        else emptyState.style.display = 'none';
+
+        segments.forEach((seg, index) => {
+            const row = document.createElement('tr');
+            
+            // --- DRAG ATTRIBUTES ---
+            row.classList.add('draggable-row');
+            row.setAttribute('draggable', true);
+            
+            // --- DRAG EVENT LISTENERS ---
+            row.addEventListener('dragstart', (e) => handleDragStart(e, index));
+            row.addEventListener('dragenter', (e) => handleDragEnter(e));
+            row.addEventListener('dragover', (e) => handleDragOver(e));
+            row.addEventListener('dragleave', (e) => handleDragLeave(e));
+            row.addEventListener('drop', (e) => handleDrop(e, index));
+            row.addEventListener('dragend', (e) => handleDragEnd(e));
+
+            row.innerHTML = `
+                <td>
+                    <div style="display:flex; align-items:center;">
+                        <span class="drag-handle">⋮⋮</span>
+                        <span class="badge-index">${index + 1}</span>
+                    </div>
+                </td>
+                <td><span style="font-weight:600; font-size:11px; background:#f1f5f9; padding:2px 6px; border-radius:4px;">TYPE ${seg.label}</span></td>
+                <td style="white-space:nowrap;">
+                    <input type="range" min="5" max="20" step="0.1" value="${seg.originalLength}" oninput="updateSegmentLength(${index}, this.value)">
+                    <span class="val-display">${seg.originalLength.toFixed(1)}</span>
+                </td>
+                <td style="color:#64748b; font-family:monospace;">${seg.curvature.toFixed(4)}</td>
+                <td style="color:#64748b; font-family:monospace;">${seg.shrinkageRate.toFixed(4)}</td>
+                <td style="text-align:center;">
+                    <button class="delete-btn" title="Delete" onclick="deleteSegment(${index})">✕</button>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    /* --- DRAG AND DROP HANDLERS --- */
+    function handleDragStart(e, index) {
+        dragSrcIndex = index;
+        e.target.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+    }
+
+    function handleDragEnter(e) {
+        const row = e.target.closest('tr');
+        if (row && row !== document.querySelector('.dragging')) {
+            row.classList.add('drag-over');
+        }
+    }
+
+    function handleDragOver(e) {
+        if (e.preventDefault) {
+            e.preventDefault();
+        }
+        e.dataTransfer.dropEffect = 'move';
+        return false;
+    }
+
+    function handleDragLeave(e) {
+        const row = e.target.closest('tr');
+        if (row) {
+            row.classList.remove('drag-over');
+        }
+    }
+
+    function handleDrop(e, dropIndex) {
+        if (e.stopPropagation) {
+            e.stopPropagation();
+        }
+
+        if (dragSrcIndex !== dropIndex) {
+            const itemToMove = segments[dragSrcIndex];
+            segments.splice(dragSrcIndex, 1);
+            segments.splice(dropIndex, 0, itemToMove);
+
+            updateTable();
+            computeAndDraw();
+            saveToLocalStorage();
+        }
+        return false;
+    }
+
+    function handleDragEnd(e) {
+        e.target.classList.remove('dragging');
+        const rows = document.querySelectorAll('#segments-body tr');
+        rows.forEach(row => row.classList.remove('drag-over'));
+        dragSrcIndex = null;
+    }
+
+
+    function updateSegmentLength(index, newLength) {
+        const lengthVal = parseFloat(newLength);
+        if (isNaN(lengthVal) || lengthVal <= 0) return;
+        const label = segments[index].label;
+        const newSeg = createBeamSegmentFromLibrary(lengthVal, label);
+        segments[index] = { label, ...newSeg };
+        
+        const row = document.getElementById('segments-body').rows[index];
+        row.querySelector('.val-display').textContent = lengthVal.toFixed(1);
+        row.cells[3].textContent = segments[index].curvature.toFixed(4);
+        row.cells[4].textContent = segments[index].shrinkageRate.toFixed(4);
+        
+        if (segments.length > 0) computeAndDraw();
+        clearTimeout(window.saveTimeout);
+        window.saveTimeout = setTimeout(saveToLocalStorage, 500);
+    }
+
+    function deleteSegment(index) {
+        segments.splice(index, 1);
+        updateTable();
+        if (segments.length > 0) computeAndDraw();
+        else {
+            const ctx = document.getElementById('beam-canvas').getContext('2d');
+            ctx.clearRect(0, 0, 1000, 1000);
+        }
+        saveToLocalStorage();
+    }
+
+    function setRotation(value) {
+        globalRotationDeg = parseFloat(value) || 0;
+        document.getElementById('rotation-value').textContent = globalRotationDeg.toFixed(0) + '°';
+        document.getElementById('global-rotation').value = globalRotationDeg;
+        if (segments.length > 0) computeAndDraw();
+        saveToLocalStorage();
+    }
+
+    function toggleLabels(isChecked) {
+        showLabels = isChecked;
+        if(segments.length > 0) computeAndDraw();
+    }
+
+    function computeAndDraw() {
+        if (segments.length === 0) return;
+        const beam = assembleBeam(segments);
+        let beamX = beam.assembledX.slice(), beamY = beam.assembledY.slice();
+        let totalOriginalLength = segments.reduce((sum, s) => sum + s.originalLength, 0);
+
+        const angle = globalRotationDeg * Math.PI / 180;
+        const cosA = Math.cos(angle), sinA = Math.sin(angle);
+        function rotatePoint(x, y) { return { x: x * cosA - y * sinA, y: x * sinA + y * cosA }; }
+
+        const rotatedBeamX = [], rotatedBeamY = [];
+        for (let i = 0; i < beamX.length; i++) {
+            const p = rotatePoint(beamX[i], beamY[i]);
+            rotatedBeamX.push(p.x); rotatedBeamY.push(p.y);
+        }
+        const origStart = rotatePoint(0, 0);
+        const origEnd = rotatePoint(totalOriginalLength, 0);
+
+        const canvas = document.getElementById('beam-canvas');
+        const dpr = window.devicePixelRatio || 1;
+        const parent = canvas.parentElement;
+        canvas.width = parent.clientWidth * dpr; canvas.height = parent.clientHeight * dpr;
+        canvas.style.width = parent.clientWidth + 'px'; canvas.style.height = parent.clientHeight + 'px';
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, parent.clientWidth, parent.clientHeight);
+
+        const allX = rotatedBeamX.concat([origStart.x, origEnd.x, 0]);
+        const allY = rotatedBeamY.concat([origStart.y, origEnd.y, 0]);
+        const minX = Math.min(...allX), maxX = Math.max(...allX);
+        const minY = Math.min(...allY), maxY = Math.max(...allY);
+        const rangeX = maxX - minX || 1, rangeY = maxY - minY || 1;
+        const padding = 60;
+        const availableWidth = parent.clientWidth - 2 * padding, availableHeight = parent.clientHeight - 2 * padding;
+        const scale = Math.min(availableWidth / rangeX, availableHeight / rangeY);
+        const offsetX = padding + (availableWidth - rangeX * scale) / 2 - minX * scale;
+        const offsetY = parent.clientHeight - padding - (availableHeight - rangeY * scale) / 2 + minY * scale;
+
+        ctx.beginPath();
+        ctx.moveTo(rotatedBeamX[0] * scale + offsetX, offsetY - rotatedBeamY[0] * scale);
+        for (let i = 1; i < rotatedBeamX.length; i++) ctx.lineTo(rotatedBeamX[i] * scale + offsetX, offsetY - rotatedBeamY[i] * scale);
+        ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(origStart.x * scale + offsetX, offsetY - origStart.y * scale);
+        ctx.lineTo(origEnd.x * scale + offsetX, offsetY - origEnd.y * scale);
+        ctx.strokeStyle = '#94a3b8'; ctx.setLineDash([6, 6]); ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Label Logic: Midpoint & Toggle
+        let cumPoints = 0;
+        ctx.font = 'bold 12px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        
+        segments.forEach((s, index) => {
+            const segLen = s.x.length;
+            const midIndex = cumPoints + Math.floor(segLen / 2);
+            
+            if (showLabels && midIndex < rotatedBeamX.length) {
+                const bx = rotatedBeamX[midIndex] * scale + offsetX;
+                const by = offsetY - rotatedBeamY[midIndex] * scale;
+                
+                // Draw Red Dot
+                ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(bx, by, 4, 0, 2 * Math.PI); ctx.fill();
+                
+                // Draw Label Box
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.85)'; ctx.strokeStyle = '#cbd5e1';
+                ctx.beginPath(); ctx.roundRect(bx - 12, by - 24, 24, 18, 4); ctx.fill(); ctx.stroke();
+                
+                // Draw Text (Label Type)
+                ctx.fillStyle = '#1e293b'; 
+                ctx.fillText(`${s.label}`, bx, by - 15);
+            }
+            cumPoints += segLen;
+        });
+
+        ctx.fillStyle = '#64748b'; ctx.font = '11px sans-serif';
+        ctx.fillText('X (mm)', parent.clientWidth / 2, parent.clientHeight - 15);
+        ctx.save(); ctx.translate(15, parent.clientHeight / 2); ctx.rotate(-Math.PI / 2);
+        ctx.fillText('Y (mm)', 0, 0); ctx.restore();
+    }
+
+    /* ========== CODE STRING IMPORT/EXPORT ========== */
+
+    function exportToCode() {
+        if (segments.length === 0) { showToast('Nothing to export'); return; }
+        const str = '[' + segments.map(s => `${s.label},${s.originalLength.toFixed(1)}`).join(';') + ']';
+        document.getElementById('code-input').value = str;
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(str).then(() => showToast('Code copied to clipboard!'));
+        } else {
+            showToast('Code generated in input box');
+        }
+    }
+
+    function importFromCode() {
+        const inputEl = document.getElementById('code-input');
+        let str = inputEl.value.trim();
+        if (!str) { showToast('Please enter code string'); return; }
+        // Remove brackets if present
+        if (str.startsWith('[')) str = str.slice(1);
+        if (str.endsWith(']')) str = str.slice(0, -1);
+        
+        // Handle the format: 10,16.5; 11,8.0
+        const parts = str.split(';').map(p => p.trim()).filter(p => p.length > 0);
+        
+        try {
+            const newSegments = [];
+            for (const p of parts) {
+                // Split by comma
+                const vals = p.split(',').map(x => x.trim());
+                if (vals.length !== 2) throw new Error("Invalid format");
+                const l = parseInt(vals[0]);
+                const len = parseFloat(vals[1]);
+                if (isNaN(l) || isNaN(len)) throw new Error("NaN values");
+
+                const seg = createBeamSegmentFromLibrary(len, l);
+                newSegments.push({ label: l, ...seg });
+            }
+            segments = newSegments;
+            updateTable();
+            computeAndDraw();
+            saveToLocalStorage();
+            inputEl.value = ''; // clear after successful load
+            showToast('Code imported successfully');
+        } catch (e) {
+            alert('Import failed. Format: [Type,Length;Type,Length]\nExample: [10,16.5;11,8.0]');
+        }
+    }
+
+    /* ========== PERSISTENCE & FILE I/O ========== */
+
+    function getProjectState() {
+        return {
+            name: document.getElementById('project-name').value,
+            rotation: globalRotationDeg,
+            segments: segments.map(s => ({ label: s.label, length: s.originalLength })),
+            timestamp: Date.now()
+        };
+    }
+
+    function loadProjectState(data) {
+        if (!data || !data.segments) return;
+        if (data.name) document.getElementById('project-name').value = data.name;
+        if (data.rotation !== undefined) setRotation(data.rotation);
+        
+        segments = [];
+        data.segments.forEach(item => {
+            try {
+                const fullSeg = createBeamSegmentFromLibrary(parseFloat(item.length), parseInt(item.label));
+                segments.push({ label: parseInt(item.label), ...fullSeg });
+            } catch (e) { console.error("Skipping invalid segment", item); }
+        });
+        updateTable();
+        computeAndDraw();
+        saveToLocalStorage(); // Ensure file load is also saved locally
+    }
+
+    function saveToLocalStorage() {
+        localStorage.setItem('beam_project_autosave_linear', JSON.stringify(getProjectState()));
+    }
+
+    function loadFromLocalStorage() {
+        const saved = localStorage.getItem('beam_project_autosave_linear');
+        if (saved) {
+            try { loadProjectState(JSON.parse(saved)); showToast("Restored from auto-save"); } 
+            catch (e) { console.error(e); }
+        }
+    }
+
+    function saveProjectFile() {
+        const state = getProjectState();
+        const jsonStr = JSON.stringify(state, null, 2);
+        const blob = new Blob([jsonStr], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const safeName = state.name.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+        const a = document.createElement('a');
+        a.href = url; a.download = `${safeName}_beam_linear.json`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("Project saved to file");
+    }
+
+    function handleFileLoad(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try { loadProjectState(JSON.parse(e.target.result)); showToast("File loaded"); } 
+            catch (err) { alert("Invalid JSON file"); }
+            input.value = '';
+        };
+        reader.readAsText(file);
+    }
+
+    function clearProject() {
+        if(confirm("Start new project? Unsaved changes lost.")) {
+            segments = [];
+            document.getElementById('project-name').value = "New Project";
+            setRotation(0);
+            updateTable();
+            const ctx = document.getElementById('beam-canvas').getContext('2d');
+            ctx.clearRect(0,0,1000,1000);
+            saveToLocalStorage();
+        }
+    }
+
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    window.addEventListener('resize', () => { if(segments.length > 0) computeAndDraw(); });
+
+    /* ================================================================ */
+    /* ========== REVERSE DESIGN MODULE (Embedded & Verified) ========== */
+    /* ================================================================ */
+    
+    let tempReverseResult = null; // Stores the latest calculation result
+
+    function openReverseModal() {
+        document.getElementById('reverse-modal').classList.add('open');
+    }
+
+    function closeReverseModal() {
+        document.getElementById('reverse-modal').classList.remove('open');
+    }
+    
+    function applyReverseResult() {
+        if (!tempReverseResult) return;
+        
+        if (confirm("This will overwrite your current segments. Continue?")) {
+            segments = [];
+            tempReverseResult.forEach(item => {
+                const seg = createBeamSegmentFromLibrary(item.L, item.label);
+                segments.push({ label: item.label, ...seg });
+            });
+            updateTable();
+            computeAndDraw();
+            saveToLocalStorage();
+            closeReverseModal();
+            showToast("Reverse design applied!");
+        }
+    }
+
+    // --- Math Library for Reverse Module ---
+    const RevMath = {
+        linspace: (start, end, num) => {
+            const arr = [];
+            if (num === 1) return [start];
+            const step = (end - start) / (num - 1);
+            for (let i = 0; i < num; i++) arr.push(start + step * i);
+            return arr;
+        },
+        mean: (arr) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0,
+        movmean: (arr, k) => { // MATLAB exact replication
+            const n = arr.length;
+            const res = new Float64Array(n);
+            let backward, forward;
+            if (k % 2 === 0) { backward = k/2; forward = k/2 - 1; } 
+            else { backward = (k-1)/2; forward = (k-1)/2; }
+            for (let i = 0; i < n; i++) {
+                const start = Math.max(0, i - backward);
+                const end = Math.min(n - 1, i + forward);
+                let sum = 0, count = 0;
+                for (let j = start; j <= end; j++) { sum += arr[j]; count++; }
+                res[i] = sum / count;
+            }
+            return Array.from(res);
+        },
+        cartesianProduct: (sets) => sets.reduce((acc, set) => acc.flatMap(x => set.map(y => [...x, y])), [[]])
+    };
+
+    // Updated Coefficients for LINEAR Model (y = mx + c)
+    // Structure: { c: {m: slope, c: intercept}, s: {m: slope, c: intercept} }
+    const UnitCoeffs = {
+        1:  { c: {m: -0.0044889, c: -0.0747}, s: {m: -0.0030936, c: -0.0823} },
+        2:  { c: {m: -0.0083337, c: -0.11310}, s: {m: -0.0020157, c: -0.08473} },
+        3:  { c: {m: -0.0069781, c: -0.15163}, s: {m: -0.0038944, c: -0.02691} },
+        4:  { c: {m: -0.0043347, c: -0.11867}, s: {m: -0.0018201, c: -0.05643} },
+        5:  { c: {m: -0.0032184, c: -0.04972}, s: {m: -0.0021369, c: -0.02945} },
+        6:  { c: {m: -0.00090581, c: -0.00565}, s: {m: -0.00048409, c: -0.07005} },
+        7:  { c: {m: 0.0022709, c: 0.11876}, s: {m: -0.0022197, c: -0.04798} },
+        8:  { c: {m: 0.0086341, c: 0.16389}, s: {m: -0.00033217, c: -0.08255} },
+        9:  { c: {m: 0.0095607, c: 0.09839}, s: {m: -0.0044064, c: -0.03804} },
+        10: { c: {m: 0.010134, c: 0.05190}, s: {m: -0.0016985, c: -0.10440} },
+        11: { c: {m: 0.005344, c: 0.01199}, s: {m: -0.0044173, c: -0.06474} },
+        12: { c: {m: 0.0029583, c: -0.10199}, s: {m: -0.00037239, c: -0.15265} }
+    };
+
+    function linearVal(coeffs, x) { return coeffs.m * x + coeffs.c; }
+
+    // Geometry Generation (Internal to Reverse Module)
+    function revCreateBeam(length, shrinkage, curvature, numPoints) {
+        const shrunkLength = length * (1 + shrinkage);
+        let x, y;
+        if (Math.abs(curvature) < 1e-9) {
+            x = RevMath.linspace(0, shrunkLength, numPoints);
+            y = new Array(numPoints).fill(0);
+        } else {
+            const radius = 1.0 / Math.abs(curvature);
+            const angle = shrunkLength / radius;
+            const theta = RevMath.linspace(0, angle, numPoints);
+            x = theta.map(t => radius * Math.sin(t));
+            y = theta.map(t => curvature > 0 ? radius * (1 - Math.cos(t)) : -radius * (1 - Math.cos(t)));
+        }
+        return { x, y, originalLength: length };
+    }
+
+    function revAssemble(segments) {
+        let ax = [], ay = [], cx = 0, cy = 0, ca = 0;
+        for (let i=0; i<segments.length; i++) {
+            const s = segments[i];
+            const cosA = Math.cos(ca), sinA = Math.sin(ca);
+            const tx = [], ty = [];
+            for (let j=0; j<s.x.length; j++) {
+                tx.push(s.x[j]*cosA - s.y[j]*sinA + cx);
+                ty.push(s.x[j]*sinA + s.y[j]*cosA + cy);
+            }
+            ax = ax.concat(tx); ay = ay.concat(ty);
+            cx = tx[tx.length-1]; cy = ty[ty.length-1];
+            if (s.x.length >= 2) {
+                const dx = s.x[s.x.length-1] - s.x[s.x.length-2];
+                const dy = s.y[s.y.length-1] - s.y[s.y.length-2];
+                ca += Math.atan2(dy, dx);
+            }
+        }
+        return { x: ax, y: ay };
+    }
+
+    // Main Calculation Async Function
+    async function runReverseDesign() {
+        const btn = document.getElementById('btn-calc-reverse');
+        const applyBtn = document.getElementById('btn-apply-reverse');
+        const logBox = document.getElementById('reverse-log');
+        const summary = document.getElementById('reverse-result-summary');
+        
+        btn.disabled = true; applyBtn.disabled = true;
+        logBox.innerText = "Initializing (Linear Model)...\n";
+        summary.innerText = "Calculating...";
+        tempReverseResult = null;
+
+        const log = (s) => { logBox.innerText += s + "\n"; logBox.scrollTop = logBox.scrollHeight; };
+        await new Promise(r => setTimeout(r, 50));
+
+        try {
+            // 1. Parse Input
+            const inputStr = document.getElementById('target-input').value;
+            const raw = inputStr.replace(/[\[\]]/g, '').split(';');
+            const params = raw.map(r => r.trim().split(/[, ]+/).map(Number).filter(n => !isNaN(n)));
+            if (params.some(r => r.length !== 2)) throw new Error("Format Error: Must be [Length, Curvature]");
+
+            // 2. Generate Target (500 pts per segment)
+            const nPerSeg = 500;
+            const targetSegs = params.map(p => revCreateBeam(p[0], 0, p[1], nPerSeg));
+            const targetBeam = revAssemble(targetSegs);
+            const targetPts = targetBeam.x.map((v, i) => [v, targetBeam.y[i]]);
+            
+            // 3. Calc Curvature & Segment
+            const { k, h } = revCalcCurvatures(targetPts);
+            const groups = revSegmentByCurvature(k, 0.001);
+            
+            log(`Total Points: ${targetPts.length}, Segments Found: ${groups.length}`);
+            groups.forEach((g, i) => {
+                const mk = RevMath.mean(g.map(idx => k[idx]));
+                const ml = (g.length - 1) * h;
+                log(`  Seg ${i+1}: Pts=${g.length}, Avg K=${mk.toFixed(6)}, L=${ml.toFixed(3)}mm`);
+            });
+
+            // 4. Optimization Loop
+            const alphas = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
+            let bestErr = Infinity, bestRes = null;
+
+            for (let alpha of alphas) {
+                log(`Testing Alpha=${alpha.toFixed(1)}...`);
+                const pool = [];
+                // Find candidates for each group
+                for (let j=0; j<groups.length; j++) {
+                    const idxs = groups[j];
+                    const tK = RevMath.mean(idxs.map(ix => k[ix]));
+                    const tL = (idxs.length - 1) * h;
+                    let cands = [];
+                    for (let type=1; type<=12; type++) {
+                        const cf = UnitCoeffs[type];
+                        // Coarse + Fine Search
+                        let bestL = 5, minE = Infinity;
+                        for (let L=5; L<=20; L+=0.5) {
+                            const pK = linearVal(cf.c, L), pS = linearVal(cf.s, L), pDefL = L*(1+pS);
+                            const meanAbsK = RevMath.mean(k.map(Math.abs)) + 1e-9;
+                            const e = alpha * Math.abs(pK - tK)/meanAbsK + (1-alpha)*Math.abs(pDefL - tL)/(tL + 1e-9);
+                            if(e < minE) { minE = e; bestL = L; }
+                        }
+                        // Fine
+                        let refL = bestL;
+                        for (let L=Math.max(5, bestL-0.5); L<=Math.min(20, bestL+0.5); L+=0.1) {
+                            const pK = linearVal(cf.c, L), pS = linearVal(cf.s, L), pDefL = L*(1+pS);
+                            const meanAbsK = RevMath.mean(k.map(Math.abs)) + 1e-9;
+                            const e = alpha * Math.abs(pK - tK)/meanAbsK + (1-alpha)*Math.abs(pDefL - tL)/(tL + 1e-9);
+                            if(e < minE) { minE = e; refL = L; }
+                        }
+                        cands.push({ label: type, L: refL, err: minE, shrink: linearVal(cf.s, refL), curv: linearVal(cf.c, refL) });
+                    }
+                    cands.sort((a,b) => a.err - b.err);
+                    pool.push(cands.slice(0, 3));
+                }
+
+                // Cartesian Product & ICP Check
+                const combos = RevMath.cartesianProduct(pool);
+                let alphaBestErr = Infinity, alphaBestCombo = null;
+                const chunkSize = 50;
+                
+                for (let cIdx=0; cIdx < combos.length; cIdx += chunkSize) {
+                    const end = Math.min(cIdx+chunkSize, combos.length);
+                    for (let x=cIdx; x<end; x++) {
+                        const cmb = combos[x];
+                        // Use FULL resolution for accurate One-to-One ICP
+                        const segs = cmb.map(c => revCreateBeam(c.L, c.shrink, c.curv, nPerSeg));
+                        const bm = revAssemble(segs);
+                        const bmPts = bm.x.map((v, i) => [v, bm.y[i]]);
+                        const err = revICP(bmPts, targetPts).error;
+                        if(err < alphaBestErr) { alphaBestErr = err; alphaBestCombo = cmb; }
+                    }
+                    if(cIdx % 200 === 0) await new Promise(r => setTimeout(r, 0));
+                }
+
+                if(alphaBestErr < bestErr) {
+                    bestErr = alphaBestErr;
+                    bestRes = { alpha, combo: alphaBestCombo };
+                }
+            }
+
+            log(`Done! Best Alpha=${bestRes.alpha}, Error=${bestErr.toFixed(6)}`);
+            
+            log("--------------------------------------------------");
+            log("Final Optimization Results (Linear):");
+            bestRes.combo.forEach((c, idx) => {
+                log(`Segment ${idx + 1}: Unit Label=${c.label}, Original Length=${c.L.toFixed(3)} mm`);
+            });
+            log("--------------------------------------------------");
+
+            tempReverseResult = bestRes.combo;
+            summary.innerText = `Result Ready: Alpha=${bestRes.alpha}, Err=${bestErr.toFixed(4)}`;
+            applyBtn.disabled = false;
+
+            // Plot Preview using Plotly
+            const finalSegs = bestRes.combo.map(c => revCreateBeam(c.L, c.shrink, c.curv, nPerSeg)); 
+            const finalBm = revAssemble(finalSegs);
+            const finalPts = finalBm.x.map((v, i) => [v, finalBm.y[i]]);
+            
+            // Align visually
+            const icpRes = revICP(finalPts, targetPts); 
+            
+            const tr1 = { x: targetPts.map(p=>p[0]), y: targetPts.map(p=>p[1]), mode:'lines', name:'Target', line:{color:'red', dash:'dash'} };
+            const tr2 = { x: icpRes.aligned.map(p=>p[0]), y: icpRes.aligned.map(p=>p[1]), mode:'lines', name:'Predicted', line:{color:'blue'} };
+            
+            // FIX: Added axis equal logic
+            Plotly.newPlot('plot-preview', [tr1, tr2], { 
+                margin: {t:20,b:20,l:20,r:20}, 
+                showlegend:true,
+                xaxis: { zeroline: false },
+                yaxis: { scaleanchor: "x", scaleratio: 1, zeroline: false }
+            });
+
+        } catch (e) {
+            log(`Error: ${e.message}`);
+            console.error(e);
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    function revCalcCurvatures(points) {
+        const n = points.length;
+        const xS = RevMath.movmean(points.map(p=>p[0]), 20);
+        const yS = RevMath.movmean(points.map(p=>p[1]), 20);
+        let dist = 0;
+        for(let i=0; i<n-1; i++) dist += Math.sqrt((xS[i+1]-xS[i])**2 + (yS[i+1]-yS[i])**2);
+        const h = dist/(n-1);
+        const k = new Float64Array(n);
+        for(let i=1; i<n-1; i++) {
+            const xp = (xS[i+1]-xS[i-1])/(2*h), yp = (yS[i+1]-yS[i-1])/(2*h);
+            const xpp = (xS[i+1]-2*xS[i]+xS[i-1])/(h*h), ypp = (yS[i+1]-2*yS[i]+yS[i-1])/(h*h);
+            const den = Math.pow(xp*xp+yp*yp, 1.5);
+            k[i] = Math.abs(den)>1e-10 ? (xp*ypp - yp*xpp)/den : 0;
+        }
+        k[0]=k[1]; k[n-1]=k[n-2];
+        return { k: RevMath.movmean(Array.from(k), 20), h };
+    }
+
+    function revSegmentByCurvature(k, thresh) {
+        let grps = [];
+        const minLen = Math.max(15, Math.floor(k.length * 0.05));
+        let cur = [0], sgn = Math.sign(k[0]);
+        for(let i=1; i<k.length; i++) {
+            const sI = Math.sign(k[i]), chg = Math.abs(k[i]-k[i-1]);
+            if((sI!==sgn && chg>thresh/2) || chg>thresh*2) {
+                if(cur.length >= minLen) { grps.push(cur); cur=[i]; sgn=sI; }
+                else cur.push(i);
+            } else cur.push(i);
+        }
+        grps.push(cur);
+        if(grps.length<=1) return grps;
+        let merged = [grps[0]];
+        for(let i=1; i<grps.length; i++) {
+            const prev = merged[merged.length-1], next = grps[i];
+            const m1 = RevMath.mean(prev.map(x=>k[x])), m2 = RevMath.mean(next.map(x=>k[x]));
+            if(Math.abs(m1-m2)<thresh*3 || next.length<minLen) merged[merged.length-1] = prev.concat(next);
+            else merged.push(next);
+        }
+        return merged;
+    }
+
+    function revICP(src, tgt) {
+        // One-to-One rigid align (src and tgt assumed same length)
+        let s = JSON.parse(JSON.stringify(src));
+        let err = Infinity;
+        for(let it=0; it<10; it++) {
+            // Correspondences are index-based (One-to-One)
+            // Just filter inliers based on dist
+            const pairs = s.map((p, i) => ({ p, q: tgt[i], d: (p[0]-tgt[i][0])**2 + (p[1]-tgt[i][1])**2 }));
+            pairs.sort((a,b) => a.d - b.d);
+            const nUse = Math.max(1, Math.round(pairs.length * 0.99));
+            const P = pairs.slice(0, nUse).map(x=>x.p), Q = pairs.slice(0, nUse).map(x=>x.q);
+            
+            // Transform
+            const cp = [RevMath.mean(P.map(v=>v[0])), RevMath.mean(P.map(v=>v[1]))];
+            const cq = [RevMath.mean(Q.map(v=>v[0])), RevMath.mean(Q.map(v=>v[1]))];
+            let Sxx=0, Sxy=0, Syx=0, Syy=0;
+            for(let i=0; i<P.length; i++) {
+                const px = P[i][0]-cp[0], py = P[i][1]-cp[1], qx = Q[i][0]-cq[0], qy = Q[i][1]-cq[1];
+                Sxx+=px*qx; Sxy+=px*qy; Syx+=py*qx; Syy+=py*qy;
+            }
+            const theta = Math.atan2(Sxy-Syx, Sxx+Syy);
+            const cos = Math.cos(theta), sin = Math.sin(theta);
+            const tx = cq[0] - (cp[0]*cos - cp[1]*sin), ty = cq[1] - (cp[0]*sin + cp[1]*cos);
+            
+            s = s.map(p => [p[0]*cos - p[1]*sin + tx, p[0]*sin + p[1]*cos + ty]);
+            
+            const curErr = pairs.reduce((sum, x) => sum + Math.sqrt(x.d), 0) / pairs.length;
+            if(Math.abs(err - curErr) < 1e-4) break;
+            err = curErr;
+        }
+        return { error: err, aligned: s };
+    }
+
+</script>
+</body>
+</html>
